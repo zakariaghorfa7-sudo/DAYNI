@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAYNI Merchant | بوابة التاجر الذكية</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Cairo', 'sans-serif'] },
+                    colors: {
+                        dayni: {
+                            green: '#15803d',
+                            greenBright: '#16a34a',
+                            greenLight: '#dcfce7',
+                            navy: '#0f172a',
+                            navyLight: '#1e293b',
+                            gold: '#f59e0b',
+                            goldLight: '#fef3c7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes slideUp {
+            from { transform: translateY(18px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.25s ease-out forwards; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #pdf-print-area, #pdf-print-area * { visibility: visible; }
+            #pdf-print-area {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                background: #ffffff;
+                padding: 24px;
+                z-index: 9999;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-0 sm:p-4">
+
+    <!-- إطار التطبيق المتجاوب -->
+    <div class="w-full max-w-md bg-slate-50 sm:rounded-[2.25rem] sm:border-[6px] sm:border-dayni-navy shadow-2xl overflow-hidden flex flex-col h-screen sm:h-[820px] relative">
+
+        <!-- ========================================================= -->
+        <!-- 1. شاشة تسجيل الدخول وإنشاء حساب التاجر (Auth Screen)     -->
+        <!-- ========================================================= -->
+        <div id="auth-screen" class="flex-1 flex flex-col justify-between p-6 bg-white overflow-y-auto no-scrollbar">
+            <div class="pt-4 text-center">
+                <!-- شعار DAYNI الرسمي -->
+                <div class="inline-flex flex-col items-center">
+                    <svg width="74" height="82" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M50 6L12 22V54C12 79.5 28.2 102.6 50 109C71.8 102.6 88 79.5 88 54V22L50 6Z" stroke="#15803d" stroke-width="8.5" stroke-linejoin="round" fill="white"/>
+                        <path d="M33 34H50C61.5 34 69 41.5 69 53C69 64.5 61.5 72 50 72H33V34Z" stroke="#15803d" stroke-width="8.5" stroke-linejoin="round"/>
+                        <path d="M56 38L72 30" stroke="white" stroke-width="10"/>
+                        <path d="M43 52L51 60L69 41" stroke="#15803d" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="76" cy="33" r="5" fill="#15803d"/>
+                    </svg>
+                    <h1 class="text-3xl font-black tracking-tight text-dayni-navy mt-1">DAYNI</h1>
+                    <span class="mt-1 inline-flex items-center gap-1.5 bg-dayni-greenLight text-dayni-green text-xs font-extrabold px-3 py-1 rounded-full">
+                        <i data-lucide="store" class="w-3.5 h-3.5"></i>
+                        بوابة التاجر (حساب المحلات)
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-3 max-w-xs mx-auto leading-relaxed">
+                    رقمن دفتر ديونك، تابع زبائنك بذكاء، واربط حسابك مباشرة مع تطبيق الزبون في الوقت الفعلي.
+                </p>
+            </div>
+
+            <!-- أزرار التبديل بين تسجيل الدخول وإنشاء حساب -->
+            <div class="my-5 space-y-4">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                    <button id="tab-login-btn" onclick="switchAuthMode('login')" class="py-2.5 rounded-xl text-xs font-extrabold bg-dayni-navy text-white shadow-xs transition-all">
+                        تسجيل الدخول
+                    </button>
+                    <button id="tab-register-btn" onclick="switchAuthMode('register')" class="py-2.5 rounded-xl text-xs font-extrabold text-slate-600 transition-all">
+                        حساب تاجر جديد
+                    </button>
+                </div>
+
+                <!-- نموذج تسجيل الدخول -->
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للتاجر</label>
+                        <div class="relative">
+                            <input type="email" id="login-email" required placeholder="merchant@dayni.dz" class="w-full pl-3 pr-10 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-dayni-green" dir="ltr">
+                            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+                        <div class="relative">
+                            <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-3 pr-10 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-dayni-green" dir="ltr">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5"></i>
+                        </div>
+                    </div>
+                    <button type="submit" id="login-submit-btn" class="w-full bg-dayni-green hover:bg-dayni-greenBright text-white font-extrabold py-3.5 rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2">
+                        <span>دخول إلى لوحة التاجر</span>
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- نموذج إنشاء حساب تاجر جديد -->
+                <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المحل / النشاط التجاري</label>
+                        <input type="text" id="reg-shop-name" required placeholder="مثال: سوبيرات الأمل" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-dayni-green">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم هاتف المحل</label>
+                        <input type="tel" id="reg-phone" required placeholder="0550 12 34 56" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-dayni-green" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="reg-email" required placeholder="shop@dayni.dz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-dayni-green" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور (6 أحرف على الأقل)</label>
+                        <input type="password" id="reg-password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-dayni-green" dir="ltr">
+                    </div>
+                    <button type="submit" id="reg-submit-btn" class="w-full bg-dayni-navy hover:bg-dayni-navyLight text-white font-extrabold py-3.5 rounded-xl text-sm shadow-md transition-all">
+                        إنشاء حساب التاجر والبدء
+                    </button>
+                </form>
+            </div>
+
+            <!-- زر الدخول التجريبي السريع في حال المعاينة الفورية -->
+            <div class="pt-3 border-t border-slate-100 text-center space-y-2">
+                <button onclick="enterDemoMode()" class="w-full bg-slate-100 hover:bg-slate-200 text-dayni-navy font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+                    <span>الدخول التجريبي السريع (معاينة بدون كلمة مرور)</span>
+                </button>
+                <p class="text-[10px] text-slate-400">متصل سحابياً بـ Firebase Project: <span class="font-bold text-dayni-green">dayniyy</span></p>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 2. واجهة لوحة تحكم التاجر الرئيسية (Merchant Dashboard)    -->
+        <!-- ========================================================= -->
+        <div id="dashboard-screen" class="hidden flex-1 flex flex-col overflow-hidden">
+            
+            <!-- رأس التطبيق العلوي -->
+            <header class="bg-white px-4 py-3 border-b border-slate-200/80 flex items-center justify-between shrink-0 z-20">
+                <div class="flex items-center gap-2.5">
+                    <svg width="36" height="40" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+                        <path d="M50 6L12 22V54C12 79.5 28.2 102.6 50 109C71.8 102.6 88 79.5 88 54V22L50 6Z" stroke="#15803d" stroke-width="8.5" stroke-linejoin="round" fill="white"/>
+                        <path d="M33 34H50C61.5 34 69 41.5 69 53C69 64.5 61.5 72 50 72H33V34Z" stroke="#15803d" stroke-width="8.5" stroke-linejoin="round"/>
+                        <path d="M56 38L72 30" stroke="white" stroke-width="10"/>
+                        <path d="M43 52L51 60L69 41" stroke="#15803d" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="76" cy="33" r="5" fill="#15803d"/>
+                    </svg>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-black text-lg text-dayni-navy leading-none">DAYNI</span>
+                            <span id="header-plus-badge" class="hidden bg-gradient-to-r from-amber-500 to-yellow-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded">PLUS</span>
+                        </div>
+                        <p id="header-shop-name" class="text-[11px] font-bold text-slate-500 mt-0.5 truncate max-w-[150px]">جاري التحميل...</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <span id="sync-status-badge" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-dayni-greenLight text-dayni-green flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-dayni-green animate-ping"></span>
+                        متصل
+                    </span>
+                    <button onclick="handleLogout()" title="تسجيل الخروج" class="p-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 rounded-xl transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- المحتوى القابل للتمرير -->
+            <main id="merchant-main" class="flex-1 overflow-y-auto no-scrollbar p-4 pb-24 space-y-4">
+                <!-- يتم حقن التبويبات هنا -->
+            </main>
+
+            <!-- شريط التنقل السفلي للتاجر -->
+            <nav class="bg-white border-t border-slate-200 px-2 py-2 flex justify-around items-center shrink-0 z-20">
+                <button onclick="switchMerchantTab('home')" data-tab="home" class="nav-tab flex flex-col items-center gap-1 p-1.5 rounded-xl text-dayni-green font-bold w-1/4">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span class="text-[11px]">الرئيسية</span>
+                </button>
+                <button onclick="switchMerchantTab('customers')" data-tab="customers" class="nav-tab flex flex-col items-center gap-1 p-1.5 rounded-xl text-slate-400 font-semibold w-1/4">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span class="text-[11px]">الزبائن</span>
+                </button>
+                <button onclick="switchMerchantTab('plus')" data-tab="plus" class="nav-tab flex flex-col items-center gap-1 p-1.5 rounded-xl text-slate-400 font-semibold w-1/4">
+                    <i data-lucide="crown" class="w-5 h-5 text-amber-500"></i>
+                    <span class="text-[11px]">DAYNI Plus</span>
+                </button>
+                <button onclick="switchMerchantTab('market')" data-tab="market" class="nav-tab flex flex-col items-center gap-1 p-1.5 rounded-xl text-slate-400 font-semibold w-1/4 relative">
+                    <i data-lucide="building-2" class="w-5 h-5"></i>
+                    <span class="text-[11px]">الشركات</span>
+                    <span class="absolute top-1 right-5 w-2 h-2 bg-dayni-green rounded-full"></span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- صندوق الإشعارات العائمة (Toasts) -->
+        <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+        <!-- النوافذ المنبثقة (Modals) -->
+        <div id="modal-overlay" class="hidden fixed inset-0 bg-dayni-navy/60 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div id="modal-box" class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto animate-slide-up shadow-2xl">
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 3. منطق التطبيق وربط Firebase (Modular SDK v10)           -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+        import { 
+            getAuth, 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword, 
+            onAuthStateChanged, 
+            signOut 
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            getDoc, 
+            updateDoc, 
+            addDoc, 
+            collection, 
+            query, 
+            where, 
+            onSnapshot, 
+            serverTimestamp,
+            arrayUnion 
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // إعدادات Firebase الخاصة بمشروع dayniyy
+        const firebaseConfig = {
+            apiKey: "AIzaSyCriDztCl-0CliguSwb6mKa5-Dp75Q3lGs",
+            authDomain: "dayniyy.firebaseapp.com",
+            projectId: "dayniyy",
+            storageBucket: "dayniyy.firebasestorage.app",
+            messagingSenderId: "571024170300",
+            appId: "1:571024170300:web:e83c11d0ceca17da3a5239",
+            measurementId: "G-WHER65KPJD"
+        };
+
+        // تهيئة Firebase
+        const app = initializeApp(firebaseConfig);
+        let analytics = null;
+        try { analytics = getAnalytics(app); } catch (e) { console.warn("Analytics skipped:", e); }
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // حالة التطبيق المحلية
+        const state = {
+            isDemo: false,
+            user: null,
+            merchantProfile: {
+                shopName: 'بقالة الأمل',
+                phone: '0550 12 34 56',
+                email: 'demo@dayni.dz',
+                isPlus: false
+            },
+            activeTab: 'home',
+            searchQuery: '',
+            debts: [], // يتم جلبها من Firestore مجموعة 'debts'
+            unsubscribeDebts: null,
+            unsubscribeMerchant: null,
+            suppliers: [
+                {
+                    id: 'sup-1',
+                    company: 'مجمع سفيتال - Cevital',
+                    product: 'كرتون زيت المائدة إيليو 5 لتر (×4 قارورات)',
+                    oldPrice: 2600,
+                    newPrice: 2380,
+                    tag: 'خصم 8% لتجار DAYNI'
+                },
+                {
+                    id: 'sup-2',
+                    company: 'ملبنة الصومام - Soummam',
+                    product: 'حزمة الجملة: 12 علبة ياغورت + 2 مجاناً',
+                    oldPrice: 1200,
+                    newPrice: 980,
+                    tag: 'عرض حصري'
+                },
+                {
+                    id: 'sup-3',
+                    company: 'شركة حمود بوعلام',
+                    product: 'صندوق مشروبات غازية متنوعة (24 قارورة)',
+                    oldPrice: 1950,
+                    newPrice: 1720,
+                    tag: 'توصيل مجاني للمحل'
+                },
+                {
+                    id: 'sup-4',
+                    company: 'شركة النظافة الحديثة',
+                    product: 'حزمة منظفات منزلية بالجملة (10 وحدات)',
+                    oldPrice: 3100,
+                    newPrice: 2650,
+                    tag: 'أكثر طلباً'
+                }
+            ]
+        };
+
+        // بيانات افتراضية لوضع المعاينة السريعة فقط
+        const demoInitialDebts = [
+            {
+                id: 'demo-1',
+                customerName: 'كريم بن علي',
+                customerPhone: '0554128934',
+                remainingDebt: 14500,
+                totalDebt: 19500,
+                paidAmount: 5000,
+                dueDate: '2026-12-01',
+                starRating: 4.3,
+                onTimePayments: 6,
+                totalPayments: 7,
+                remindersSent: 0,
+                transactions: [
+                    { id: 't1', type: 'debt', amount: 14500, note: 'مواد غذائية متنوعة', date: '2026-11-25' },
+                    { id: 't2', type: 'payment', amount: 5000, note: 'دفعة سابقة', date: '2026-11-15' }
+                ]
+            },
+            {
+                id: 'demo-2',
+                customerName: 'سمير منصوري',
+                customerPhone: '0661457710',
+                remainingDebt: 22000,
+                totalDebt: 22000,
+                paidAmount: 0,
+                dueDate: '2026-11-20',
+                starRating: 2.8,
+                onTimePayments: 2,
+                totalPayments: 5,
+                remindersSent: 1,
+                transactions: [
+                    { id: 't3', type: 'debt', amount: 22000, note: 'مستلزمات منزلية', date: '2026-11-02' }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // دوال المساعدة (UI Helpers)
+        // ==========================================
+        function formatDZD(num) {
+            return Number(num || 0).toLocaleString('ar-DZ') + ' د.ج';
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const styles = type === 'gold' 
+                ? 'bg-gradient-to-r from-amber-500 to-yellow-600 text-white' 
+                : type === 'error' 
+                ? 'bg-rose-600 text-white' 
+                : 'bg-dayni-green text-white';
+
+            el.className = `${styles} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2.5 animate-slide-up pointer-events-auto`;
+            el.innerHTML = `<i data-lucide="${type === 'gold' ? 'sparkles' : type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function renderStarsHTML(rating) {
+            const r = Number(rating || 3.5);
+            let html = '<div class="flex items-center gap-0.5">';
+            for (let i = 1; i <= 5; i++) {
+                if (r >= i) html += `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>`;
+                else if (r >= i - 0.5) html += `<i data-lucide="star-half" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>`;
+                else html += `<i data-lucide="star" class="w-3.5 h-3.5 text-slate-300"></i>`;
+            }
+            html += `<span class="text-xs font-black text-dayni-navy mr-1">${r.toFixed(1)}</span></div>`;
+            return html;
+        }
+
+        window.openModal = (html) => {
+            document.getElementById('modal-box').innerHTML = html;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeModal = () => {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        };
+
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') window.closeModal();
+        });
+
+        // ==========================================
+        // المصادقة (Firebase Authentication)
+        // ==========================================
+        window.switchAuthMode = (mode) => {
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const loginTab = document.getElementById('tab-login-btn');
+            const regTab = document.getElementById('tab-register-btn');
+
+            if (mode === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                loginTab.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-dayni-navy text-white shadow-xs transition-all';
+                regTab.className = 'py-2.5 rounded-xl text-xs font-extrabold text-slate-600 transition-all';
+            } else {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                regTab.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-dayni-navy text-white shadow-xs transition-all';
+                loginTab.className = 'py-2.5 rounded-xl text-xs font-extrabold text-slate-600 transition-all';
+            }
+        };
+
+        window.handleLogin = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const btn = document.getElementById('login-submit-btn');
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span>جاري التحقق من الحساب...</span>';
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('مرحباً بعودتك إلى بوابة التاجر!');
+            } catch (err) {
+                console.error(err);
+                showToast('خطأ في البريد الإلكتروني أو كلمة المرور', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>دخول إلى لوحة التاجر</span><i data-lucide="arrow-left" class="w-4 h-4"></i>';
+                lucide.createIcons();
+            }
+        };
+
+        window.handleRegister = async (e) => {
+            e.preventDefault();
+            const shopName = document.getElementById('reg-shop-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const btn = document.getElementById('reg-submit-btn');
+
+            try {
+                btn.disabled = true;
+                btn.textContent = 'جاري إنشاء حساب التاجر...';
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                
+                // حفظ ملف التاجر في Firestore
+                await setDoc(doc(db, 'merchants', cred.user.uid), {
+                    shopName,
+                    phone,
+                    email,
+                    isPlus: false,
+                    createdAt: serverTimestamp()
+                });
+                showToast('تم إنشاء حساب التاجر بنجاح!');
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر إنشاء الحساب: ' + (err.code === 'auth/email-already-in-use' ? 'البريد مستخدم مسبقاً' : err.message), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'إنشاء حساب التاجر والبدء';
+            }
+        };
+
+        window.enterDemoMode = () => {
+            state.isDemo = true;
+            state.user = { uid: 'demo-merchant-uid' };
+            state.merchantProfile = {
+                shopName: 'بقالة الأمل (معاينة)',
+                phone: '0550 12 34 56',
+                email: 'demo@dayni.dz',
+                isPlus: false
+            };
+            state.debts = JSON.parse(JSON.stringify(demoInitialDebts));
+            showDashboardScreen();
+            showToast('تم الدخول في الوضع التجريبي السريع');
+        };
+
+        window.handleLogout = async () => {
+            if (state.unsubscribeDebts) state.unsubscribeDebts();
+            if (state.unsubscribeMerchant) state.unsubscribeMerchant();
+            state.isDemo = false;
+            state.user = null;
+            state.debts = [];
+            try { await signOut(auth); } catch (e) {}
+            document.getElementById('dashboard-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast('تم تسجيل الخروج بنجاح');
+        };
+
+        // مراقبة حالة تسجيل الدخول في Firebase
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                state.isDemo = false;
+                state.user = user;
+                showDashboardScreen();
+                subscribeToFirestoreData(user.uid);
+            } else if (!state.isDemo) {
+                document.getElementById('dashboard-screen').classList.add('hidden');
+                document.getElementById('auth-screen').classList.remove('hidden');
+            }
+        });
+
+        // ==========================================
+        // المزامنة السحابية الحية مع Firestore
+        // ==========================================
+        function subscribeToFirestoreData(uid) {
+            // 1. الاستماع لبيانات ملف التاجر
+            state.unsubscribeMerchant = onSnapshot(doc(db, 'merchants', uid), (snap) => {
+                if (snap.exists()) {
+                    state.merchantProfile = snap.data();
+                } else {
+                    // إنشاء ملف افتراضي إذا لم يكن موجوداً
+                    setDoc(doc(db, 'merchants', uid), {
+                        shopName: 'متجر DAYNI',
+                        phone: '',
+                        email: state.user.email,
+                        isPlus: false,
+                        createdAt: serverTimestamp()
+                    });
+                }
+                updateHeaderUI();
+                renderCurrentTab();
+            });
+
+            // 2. الاستماع الفوري لديون وزبائن هذا التاجر
+            const q = query(collection(db, 'debts'), where('merchantId', '==', uid));
+            state.unsubscribeDebts = onSnapshot(q, (snapshot) => {
+                state.debts = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCurrentTab();
+            }, (error) => {
+                console.error("Firestore read error:", error);
+                showToast('تنبيه: تأكد من قواعد الأمان (Firestore Rules) في Firebase', 'error');
+            });
+        }
+
+        function showDashboardScreen() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('dashboard-screen').classList.remove('hidden');
+            updateHeaderUI();
+            renderCurrentTab();
+        }
+
+        function updateHeaderUI() {
+            document.getElementById('header-shop-name').textContent = state.merchantProfile.shopName || 'متجر DAYNI';
+            const badge = document.getElementById('header-plus-badge');
+            const syncBadge = document.getElementById('sync-status-badge');
+            
+            if (state.merchantProfile.isPlus) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+
+            if (state.isDemo) {
+                syncBadge.className = 'text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+                syncBadge.textContent = 'وضع تجريبي';
+            } else {
+                syncBadge.className = 'text-[10px] font-bold px-2 py-1 rounded-lg bg-dayni-greenLight text-dayni-green flex items-center gap-1';
+                syncBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-dayni-green animate-ping"></span>سحابي حي';
+            }
+        }
+
+        // ==========================================
+        // التنقل بين تبويبات لوحة التاجر
+        // ==========================================
+        window.switchMerchantTab = (tab) => {
+            state.activeTab = tab;
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                if (btn.dataset.tab === tab) {
+                    btn.classList.remove('text-slate-400', 'font-semibold');
+                    btn.classList.add('text-dayni-green', 'font-bold');
+                } else {
+                    btn.classList.add('text-slate-400', 'font-semibold');
+                    btn.classList.remove('text-dayni-green', 'font-bold');
+                }
+            });
+            renderCurrentTab();
+        };
+
+        function renderCurrentTab() {
+            const container = document.getElementById('merchant-main');
+            if (state.activeTab === 'home') container.innerHTML = renderHomeTab();
+            else if (state.activeTab === 'customers') container.innerHTML = renderCustomersTab();
+            else if (state.activeTab === 'plus') container.innerHTML = renderPlusTab();
+            else if (state.activeTab === 'market') container.innerHTML = renderMarketTab();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 1. تبويب الرئيسية (Dashboard Home)
+        // ==========================================
+        function renderHomeTab() {
+            const today = new Date().toISOString().split('T')[0];
+            const totalReceivables = state.debts.reduce((sum, d) => sum + Number(d.remainingDebt || 0), 0);
+            const overdueAmount = state.debts
+                .filter(d => Number(d.remainingDebt) > 0 && d.dueDate && d.dueDate < today)
+                .reduce((sum, d) => sum + Number(d.remainingDebt || 0), 0);
+            const totalCollected = state.debts.reduce((sum, d) => sum + Number(d.paidAmount || 0), 0);
+
+            return `
+                <!-- بطاقة الملخص المالي -->
+                <div class="bg-gradient-to-br from-dayni-navy to-dayni-navyLight text-white rounded-3xl p-5 shadow-lg relative overflow-hidden">
+                    <div class="absolute -left-8 -bottom-8 w-32 h-32 bg-dayni-green/20 rounded-full blur-xl"></div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-300 text-xs font-semibold">إجمالي الديون المستحقة عند الزبائن</p>
+                            <h2 class="text-3xl font-black mt-1 tracking-tight">${formatDZD(totalReceivables)}</h2>
+                        </div>
+                        <span class="bg-dayni-green/25 border border-dayni-green/40 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-full">
+                            ${state.debts.length} ملفات
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-white/10">
+                        <div class="bg-white/5 rounded-2xl p-2.5">
+                            <span class="text-[11px] text-rose-300 flex items-center gap-1 font-semibold">
+                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> ديون متأخرة
+                            </span>
+                            <p class="font-extrabold text-sm mt-0.5">${formatDZD(overdueAmount)}</p>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-2.5">
+                            <span class="text-[11px] text-emerald-300 flex items-center gap-1 font-semibold">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> إجمالي المحصّل
+                            </span>
+                            <p class="font-extrabold text-sm mt-0.5">${formatDZD(totalCollected)}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراءات السريعة -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="openNewCustomerDebtModal()" class="bg-dayni-green hover:bg-dayni-greenBright text-white p-3.5 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>تسجيل دين / زبون جديد</span>
+                    </button>
+                    <button onclick="switchMerchantTab('customers')" class="bg-white hover:bg-slate-50 text-dayni-navy border border-slate-200 p-3.5 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="users" class="w-4 h-4 text-dayni-green"></i>
+                        <span>إدارة الزبائن</span>
+                    </button>
+                </div>
+
+                <!-- بطاقة ترويجية لـ DAYNI Plus -->
+                ${!state.merchantProfile.isPlus ? `
+                    <div onclick="switchMerchantTab('plus')" class="bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:shadow-md transition-all">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="crown" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-extrabold text-xs text-dayni-navy">فعّل باقة DAYNI Plus ⭐</h3>
+                                <p class="text-[11px] text-slate-600 mt-0.5">تقييم الزبائن بالنجوم، استخراج PDF، وتذكيرات متعددة!</p>
+                            </div>
+                        </div>
+                        <i data-lucide="chevron-left" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                    </div>
+                ` : ''}
+
+                <!-- آخر الزبائن المسجلين -->
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="font-extrabold text-sm text-dayni-navy">أحدث الحسابات المفتوحة</h3>
+                        <button onclick="switchMerchantTab('customers')" class="text-xs font-bold text-dayni-green">عرض الكل</button>
+                    </div>
+                    ${state.debts.length === 0 ? `
+                        <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-2">
+                            <i data-lucide="notebook-pen" class="w-8 h-8 text-slate-300 mx-auto"></i>
+                            <p class="text-xs font-bold text-slate-500">لا يوجد زبائن مسجلون بعد</p>
+                            <button onclick="openNewCustomerDebtModal()" class="text-xs font-extrabold text-dayni-green underline">أضف أول زبون الآن</button>
+                        </div>
+                    ` : `
+                        <div class="space-y-3">
+                            ${state.debts.slice(0, 3).map(d => renderCustomerCard(d)).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 2. تبويب الزبائن وإدارة الديون (Customers)
+        // ==========================================
+        function renderCustomersTab() {
+            const filtered = state.debts.filter(d => 
+                (d.customerName || '').includes(state.searchQuery) || 
+                (d.customerPhone || '').includes(state.searchQuery)
+            );
+
+            return `
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-black text-dayni-navy">الزبائن والديون (${state.debts.length})</h2>
+                    <button onclick="openNewCustomerDebtModal()" class="bg-dayni-green text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1 shadow-xs">
+                        <i data-lucide="plus" class="w-4 h-4"></i> إضافة
+                    </button>
+                </div>
+
+                <!-- شريط البحث -->
+                <div class="relative">
+                    <input type="text" value="${state.searchQuery}" oninput="handleSearch(this.value)" placeholder="ابحث باسم الزبون أو رقم هاتفه..." class="w-full bg-white pl-3 pr-10 py-3 rounded-2xl border border-slate-200 text-xs font-bold focus:outline-none focus:border-dayni-green">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5"></i>
+                </div>
+
+                <div class="bg-dayni-greenLight/60 border border-dayni-green/20 rounded-2xl p-2.5 text-[11px] text-dayni-navy flex items-center gap-2">
+                    <i data-lucide="link" class="w-4 h-4 text-dayni-green shrink-0"></i>
+                    <span>يتم الربط مع <strong>تطبيق الزبون</strong> تلقائياً عبر <strong>رقم هاتف الزبون</strong>.</span>
+                </div>
+
+                <div class="space-y-3">
+                    ${filtered.length === 0 
+                        ? '<p class="text-center text-xs text-slate-400 py-8">لا توجد نتائج مطابقة للبحث</p>' 
+                        : filtered.map(d => renderCustomerCard(d)).join('')}
+                </div>
+            `;
+        }
+
+        window.handleSearch = (val) => {
+            state.searchQuery = val;
+            renderCurrentTab();
+        };
+
+        function renderCustomerCard(d) {
+            const today = new Date().toISOString().split('T')[0];
+            const isOverdue = Number(d.remainingDebt) > 0 && d.dueDate && d.dueDate < today;
+
+            return `
+                <div class="bg-white rounded-2xl p-4 border ${isOverdue ? 'border-rose-200' : 'border-slate-200/80'} shadow-xs space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-full bg-dayni-greenLight text-dayni-green font-black text-sm flex items-center justify-center shrink-0">
+                                ${(d.customerName || 'ز').charAt(0)}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="font-extrabold text-sm text-dayni-navy">${d.customerName}</h4>
+                                    ${isOverdue ? '<span class="bg-rose-100 text-rose-700 text-[10px] font-bold px-1.5 py-0.5 rounded">متأخر</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-slate-400 font-semibold" dir="ltr">${d.customerPhone}</p>
+                            </div>
+                        </div>
+                        <div class="text-left">
+                            <p class="font-black text-base ${Number(d.remainingDebt) === 0 ? 'text-dayni-green' : 'text-dayni-navy'}">${formatDZD(d.remainingDebt)}</p>
+                            <p class="text-[10px] text-slate-400">الاستحقاق: ${d.dueDate || 'غير محدد'}</p>
+                        </div>
+                    </div>
+
+                    <!-- مؤشر تقييم الزبون بالخوارزمية (DAYNI Plus) -->
+                    <div class="bg-slate-50 rounded-xl p-2.5 flex items-center justify-between border border-slate-100">
+                        <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                            <i data-lucide="cpu" class="w-3.5 h-3.5 text-amber-500"></i>
+                            تقييم الالتزام الذكي:
+                        </span>
+                        ${state.merchantProfile.isPlus ? renderStarsHTML(d.starRating) : `
+                            <button onclick="switchMerchantTab('plus')" class="flex items-center gap-1 text-[10px] font-extrabold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg">
+                                <i data-lucide="lock" class="w-3 h-3"></i>
+                                <span>حصري لـ Plus</span>
+                            </button>
+                        `}
+                    </div>
+
+                    <!-- أزرار العمليات الأربع -->
+                    <div class="grid grid-cols-4 gap-1.5 pt-1">
+                        <button onclick="openAddMoreDebtModal('${d.id}')" class="bg-slate-100 hover:bg-slate-200 text-dayni-navy py-2 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 text-dayni-green"></i>
+                            <span>+ دين</span>
+                        </button>
+                        <button onclick="openRecordPaymentModal('${d.id}')" ${Number(d.remainingDebt) === 0 ? 'disabled' : ''} class="bg-dayni-green hover:bg-dayni-greenBright disabled:opacity-40 text-white py-2 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                            <span>سداد</span>
+                        </button>
+                        <button onclick="openReminderModal('${d.id}')" class="bg-dayni-greenLight hover:bg-emerald-200/70 text-dayni-green py-2 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5">
+                            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                            <span>تذكير</span>
+                        </button>
+                        <button onclick="openPdfModal('${d.id}')" class="bg-slate-100 hover:bg-slate-200 text-dayni-navy py-2 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 ${state.merchantProfile.isPlus ? 'text-dayni-green' : 'text-amber-500'}"></i>
+                            <span>PDF</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 3. تبويب DAYNI Plus (الباقة المميزة)
+        // ==========================================
+        function renderPlusTab() {
+            const isPlus = state.merchantProfile.isPlus;
+            return `
+                <div class="bg-gradient-to-br from-dayni-navy via-slate-800 to-dayni-navy text-white rounded-3xl p-5 shadow-xl relative overflow-hidden">
+                    <div class="inline-flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full mb-2.5">
+                        <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+                        <span>اشتراك التجار المحترفين</span>
+                    </div>
+                    <h2 class="text-2xl font-black">DAYNI Plus</h2>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">أدوات ذكية لتقييم موثوقية الزبائن تلقائياً، استخراج كشوفات PDF، وإرسال تذكيرات متعددة.</p>
+                    
+                    <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
+                        <div>
+                            <span class="text-xl font-black text-amber-400">1,500 د.ج</span>
+                            <span class="text-xs text-slate-300">/ شهرياً</span>
+                        </div>
+                        <button onclick="toggleMerchantPlus()" class="px-4 py-2.5 rounded-xl font-extrabold text-xs transition-all ${isPlus ? 'bg-rose-500/20 text-rose-200 border border-rose-400/30' : 'bg-amber-500 hover:bg-amber-400 text-dayni-navy shadow-lg'}">
+                            ${isPlus ? 'إلغاء تفعيل Plus' : 'تفعيل الباقة الآن'}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <h3 class="font-extrabold text-sm text-dayni-navy">مميزات DAYNI Plus الحصرية:</h3>
+                    
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="star" class="w-5 h-5 fill-amber-500"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-extrabold text-xs text-dayni-navy">خوارزمية تقييم الزبائن من 5 نجوم</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">كلما قام الزبون بالسداد، تمنحه الخوارزمية تقييماً إيجابياً تلقائياً يظهر لك لمعرفة مدى التزامه.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-dayni-greenLight text-dayni-green flex items-center justify-center shrink-0">
+                            <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-extrabold text-xs text-dayni-navy">استخراج كشوفات حساب PDF</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">إصدار تقارير مفصلة وموثقة بصيغة PDF لكل زبون بضغطة زر.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="bell-plus" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-extrabold text-xs text-dayni-navy">إرسال تذكيرات متعددة ومجدولة</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">إرسال عدة إشعارات تذكيرية عبر التطبيق دون قيود لتسريع التحصيل.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="headphones" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-extrabold text-xs text-dayni-navy">خدمة عملاء أفضل وأولوية VIP</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">دعم فني مباشر وسريع لتجار Plus.</p>
+                            <button onclick="openVipSupportModal()" class="mt-2 w-full py-2 rounded-xl text-xs font-extrabold ${isPlus ? 'bg-dayni-navy text-white' : 'bg-slate-100 text-slate-400'}">
+                                ${isPlus ? 'تواصل الآن مع مستشار DAYNI' : 'متاح بعد تفعيل الباقة'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.toggleMerchantPlus = async () => {
+            const newStatus = !state.merchantProfile.isPlus;
+            state.merchantProfile.isPlus = newStatus;
+
+            if (!state.isDemo && state.user) {
+                try {
+                    await updateDoc(doc(db, 'merchants', state.user.uid), {
+                        isPlus: newStatus,
+                        updatedAt: serverTimestamp()
+                    });
+                } catch (e) { console.error(e); }
+            }
+            updateHeaderUI();
+            renderCurrentTab();
+            showToast(newStatus ? 'تم تفعيل باقة DAYNI Plus بنجاح! ⭐' : 'تم العودة للباقة المجانية', newStatus ? 'gold' : 'success');
+        };
+
+        // ==========================================
+        // 4. تبويب سوق الشركات والموردين (B2B Market)
+        // ==========================================
+        function renderMarketTab() {
+            return `
+                <div class="bg-dayni-navy text-white rounded-3xl p-4">
+                    <span class="text-[10px] font-extrabold bg-dayni-green px-2.5 py-0.5 rounded-full">فضاء الشركات والموردين</span>
+                    <h2 class="text-lg font-black mt-1.5">عروض الجملة لتجار DAYNI</h2>
+                    <p class="text-[11px] text-slate-300 mt-0.5">اطلب البضائع مباشرة من الشركات الكبرى بأسعار تفضيلية.</p>
+                </div>
+
+                <div class="space-y-3">
+                    ${state.suppliers.map(item => `
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+                            <div class="flex justify-between items-start gap-2">
+                                <div>
+                                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-dayni-greenLight text-dayni-green">${item.company}</span>
+                                    <h3 class="font-extrabold text-sm text-dayni-navy mt-1.5">${item.product}</h3>
+                                </div>
+                                <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-1 rounded-lg shrink-0">${item.tag}</span>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                                <div>
+                                    <span class="text-[11px] text-slate-400 line-through block">${formatDZD(item.oldPrice)}</span>
+                                    <span class="text-base font-black text-dayni-green">${formatDZD(item.newPrice)}</span>
+                                </div>
+                                <button onclick="orderFromSupplier('${item.id}')" class="bg-dayni-navy hover:bg-dayni-green text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-colors">
+                                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                                    <span>طلب البضاعة</span>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        window.orderFromSupplier = async (supId) => {
+            const item = state.suppliers.find(s => s.id === supId);
+            if (!state.isDemo && state.user) {
+                try {
+                    await addDoc(collection(db, 'supplier_orders'), {
+                        merchantId: state.user.uid,
+                        merchantName: state.merchantProfile.shopName,
+                        productName: item.product,
+                        supplierName: item.company,
+                        totalPrice: item.newPrice,
+                        createdAt: serverTimestamp()
+                    });
+                } catch (e) { console.error(e); }
+            }
+            showToast(`تم إرسال طلب "${item.product}" إلى ${item.company} بنجاح!`);
+        };
+
+        // ==========================================
+        // العمليات على الديون والزبائن (CRUD + الخوارزمية)
+        // ==========================================
+        window.openNewCustomerDebtModal = () => {
+            const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+            window.openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-black text-base text-dayni-navy">تسجيل دين / زبون جديد</h3>
+                        <button onclick="closeModal()" class="p-1.5 bg-slate-100 rounded-xl"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الزبون</label>
+                        <input type="text" id="m-cust-name" placeholder="مثال: كريم بن علي" class="w-full p-3 rounded-xl border border-slate-200 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم هاتف الزبون (للربط مع تطبيقه)</label>
+                        <input type="tel" id="m-cust-phone" placeholder="0554128934" class="w-full p-3 rounded-xl border border-slate-200 text-sm font-bold" dir="ltr">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">مبلغ الدين (د.ج)</label>
+                            <input type="number" id="m-debt-amount" placeholder="3500" class="w-full p-3 rounded-xl border border-slate-200 text-sm font-black">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الاستحقاق</label>
+                            <input type="date" id="m-due-date" value="${nextWeek}" class="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">تفاصيل السلعة / الفاتورة</label>
+                        <input type="text" id="m-debt-note" placeholder="مثال: مواد غذائية" class="w-full p-3 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <button onclick="saveNewCustomerDebt()" class="w-full bg-dayni-green text-white font-extrabold py-3.5 rounded-xl text-sm shadow-md">
+                        حفظ ومزامنة مع تطبيق الزبون
+                    </button>
+                </div>
+            `);
+        };
+
+        window.saveNewCustomerDebt = async () => {
+            const customerName = document.getElementById('m-cust-name').value.trim();
+            const customerPhone = document.getElementById('m-cust-phone').value.replace(/\s+/g, '');
+            const amount = Number(document.getElementById('m-debt-amount').value);
+            const dueDate = document.getElementById('m-due-date').value;
+            const note = document.getElementById('m-debt-note').value.trim() || 'مشتريات بالدين';
+
+            if (!customerName || !customerPhone || amount <= 0) {
+                showToast('يرجى ملء الاسم ورقم الهاتف والمبلغ بشكل صحيح', 'error');
+                return;
+            }
+
+            const newRecord = {
+                merchantId: state.user.uid,
+                merchantName: state.merchantProfile.shopName,
+                customerName,
+                customerPhone,
+                totalDebt: amount,
+                paidAmount: 0,
+                remainingDebt: amount,
+                dueDate,
+                starRating: 3.5,
+                onTimePayments: 0,
+                totalPayments: 0,
+                remindersSent: 0,
+                transactions: [{
+                    id: 'tx-' + Date.now(),
+                    type: 'debt',
+                    amount,
+                    note,
+                    date: new Date().toISOString().split('T')[0]
+                }]
+            };
+
+            if (state.isDemo) {
+                state.debts.unshift({ id: 'demo-' + Date.now(), ...newRecord });
+                renderCurrentTab();
+            } else {
+                try {
+                    await addDoc(collection(db, 'debts'), { ...newRecord, updatedAt: serverTimestamp() });
+                    await addDoc(collection(db, 'notifications'), {
+                        targetPhone: customerPhone,
+                        merchantId: state.user.uid,
+                        merchantName: state.merchantProfile.shopName,
+                        message: `تم تسجيل دين جديد بقيمة ${formatDZD(amount)} (${note}) لدى ${state.merchantProfile.shopName}.`,
+                        type: 'new_debt',
+                        read: false,
+                        createdAt: serverTimestamp()
+                    });
+                } catch (e) {
+                    console.error(e);
+                    showToast('حدث خطأ أثناء الحفظ السحابي', 'error');
+                    return;
+                }
+            }
+
+            window.closeModal();
+            showToast(`تم تسجيل دين ${customerName} بنجاح`);
+        };
+
+        window.openAddMoreDebtModal = (debtId) => {
+            const d = state.debts.find(item => item.id === debtId);
+            window.openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-black text-base text-dayni-navy">إضافة دين جديد لـ ${d.customerName}</h3>
+                        <button onclick="closeModal()" class="p-1.5 bg-slate-100 rounded-xl"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المبلغ الإضافي (د.ج)</label>
+                        <input type="number" id="add-more-amount" placeholder="1500" class="w-full p-3 rounded-xl border border-slate-200 text-sm font-black">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البيان</label>
+                        <input type="text" id="add-more-note" placeholder="مشتريات إضافية" class="w-full p-3 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <button onclick="submitAddMoreDebt('${d.id}')" class="w-full bg-dayni-navy text-white font-extrabold py-3 rounded-xl text-sm">
+                        إضافة إلى رصيد الزبون
+                    </button>
+                </div>
+            `);
+        };
+
+        window.submitAddMoreDebt = async (debtId) => {
+            const d = state.debts.find(item => item.id === debtId);
+            const amount = Number(document.getElementById('add-more-amount').value);
+            const note = document.getElementById('add-more-note').value.trim() || 'مشتريات إضافية';
+
+            if (amount <= 0) {
+                showToast('أدخل مبلغاً صحيحاً', 'error');
+                return;
+            }
+
+            const tx = {
+                id: 'tx-' + Date.now(),
+                type: 'debt',
+                amount,
+                note,
+                date: new Date().toISOString().split('T')[0]
+            };
+
+            if (state.isDemo) {
+                d.remainingDebt = Number(d.remainingDebt) + amount;
+                d.totalDebt = Number(d.totalDebt) + amount;
+                d.transactions.unshift(tx);
+                renderCurrentTab();
+            } else {
+                await updateDoc(doc(db, 'debts', debtId), {
+                    remainingDebt: Number(d.remainingDebt) + amount,
+                    totalDebt: Number(d.totalDebt) + amount,
+                    transactions: arrayUnion(tx),
+                    updatedAt: serverTimestamp()
+                });
+                await addDoc(collection(db, 'notifications'), {
+                    targetPhone: d.customerPhone,
+                    merchantId: state.user.uid,
+                    merchantName: state.merchantProfile.shopName,
+                    message: `تمت إضافة مبلغ ${formatDZD(amount)} (${note}) إلى حسابك لدى ${state.merchantProfile.shopName}.`,
+                    type: 'new_debt',
+                    read: false,
+                    createdAt: serverTimestamp()
+                });
+            }
+
+            window.closeModal();
+            showToast(`تمت إضافة ${formatDZD(amount)} لحساب ${d.customerName}`);
+        };
+
+        // تسجيل السداد + خوارزمية رفع التقييم بالنجوم تلقائياً
+        window.openRecordPaymentModal = (debtId) => {
+            const d = state.debts.find(item => item.id === debtId);
+            window.openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-black text-base text-dayni-navy">تسجيل دفعة سداد</h3>
+                        <button onclick="closeModal()" class="p-1.5 bg-slate-100 rounded-xl"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-2xl flex justify-between items-center text-xs">
+                        <span class="font-bold text-slate-600">الزبون: <strong>${d.customerName}</strong></span>
+                        <span class="font-black text-dayni-navy">المتبقي: ${formatDZD(d.remainingDebt)}</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المبلغ المدفوع (د.ج)</label>
+                        <input type="number" id="pay-amount-input" value="${d.remainingDebt}" max="${d.remainingDebt}" class="w-full p-3 rounded-xl border border-slate-200 text-sm font-black text-dayni-green">
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-800 flex items-start gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                        <span>ستقوم <strong>خوارزمية التقييم</strong> تلقائياً برفع تقييم الزبون بالنجوم بعد تأكيد هذا السداد.</span>
+                    </div>
+                    <button onclick="submitRecordPayment('${d.id}')" class="w-full bg-dayni-green text-white font-extrabold py-3.5 rounded-xl text-sm shadow-md">
+                        تأكيد السداد وتحديث النجوم
+                    </button>
+                </div>
+            `);
+        };
+
+        window.submitRecordPayment = async (debtId) => {
+            const d = state.debts.find(item => item.id === debtId);
+            const paid = Math.min(Number(d.remainingDebt), Number(document.getElementById('pay-amount-input').value));
+
+            if (paid <= 0) {
+                showToast('أدخل مبلغ سداد صحيح', 'error');
+                return;
+            }
+
+            const newRemaining = Number(d.remainingDebt) - paid;
+            const newPaidTotal = Number(d.paidAmount || 0) + paid;
+            
+            // خوارزمية التقييم الذكية (من 5 نجوم)
+            const ratingBoost = newRemaining === 0 ? 0.35 : 0.2;
+            const newRating = Math.min(5.0, Number((Number(d.starRating || 3.5) + ratingBoost).toFixed(1)));
+
+            const tx = {
+                id: 'tx-' + Date.now(),
+                type: 'payment',
+                amount: paid,
+                note: newRemaining === 0 ? 'تسديد كامل الدين' : 'دفعة سداد جزئية',
+                date: new Date().toISOString().split('T')[0]
+            };
+
+            if (state.isDemo) {
+                d.remainingDebt = newRemaining;
+                d.paidAmount = newPaidTotal;
+                d.starRating = newRating;
+                d.transactions.unshift(tx);
+                renderCurrentTab();
+            } else {
+                await updateDoc(doc(db, 'debts', debtId), {
+                    remainingDebt: newRemaining,
+                    paidAmount: newPaidTotal,
+                    starRating: newRating,
+                    onTimePayments: Number(d.onTimePayments || 0) + 1,
+                    totalPayments: Number(d.totalPayments || 0) + 1,
+                    transactions: arrayUnion(tx),
+                    updatedAt: serverTimestamp()
+                });
+                await addDoc(collection(db, 'notifications'), {
+                    targetPhone: d.customerPhone,
+                    merchantId: state.user.uid,
+                    merchantName: state.merchantProfile.shopName,
+                    message: `تم توثيق سداد ${formatDZD(paid)} لدى ${state.merchantProfile.shopName}. ارتفع تقييم التزامك إلى ${newRating}/5 نجوم! ⭐`,
+                    type: 'payment_confirmed',
+                    read: false,
+                    createdAt: serverTimestamp()
+                });
+            }
+
+            window.closeModal();
+            showToast(`تم السداد! الخوارزمية رفعت تقييم ${d.customerName} إلى ${newRating} ★`, 'gold');
+        };
+
+        // إرسال تذكير داخل التطبيق (بدون SMS)
+        window.openReminderModal = (debtId) => {
+            const d = state.debts.find(item => item.id === debtId);
+            const isPlus = state.merchantProfile.isPlus;
+            const sentCount = Number(d.remindersSent || 0);
+
+            window.openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-black text-base text-dayni-navy">إرسال تذكير عبر التطبيق</h3>
+                        <button onclick="closeModal()" class="p-1.5 bg-slate-100 rounded-xl"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <p class="text-xs text-slate-600">سيصل إشعار ودي مباشرة لهاتف <strong>${d.customerName}</strong> داخل تطبيق DAYNI.</p>
+                    
+                    <div class="bg-slate-50 p-3 rounded-2xl text-xs space-y-1 border border-slate-100">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">التذكيرات المرسلة سابقاً:</span>
+                            <span class="font-black">${sentCount}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">حد الباقة الحالية:</span>
+                            <span class="font-extrabold ${isPlus ? 'text-amber-600' : 'text-dayni-green'}">${isPlus ? 'غير محدود (DAYNI Plus)' : 'تذكير واحد مجاني'}</span>
+                        </div>
+                    </div>
+
+                    ${(!isPlus && sentCount >= 1) ? `
+                        <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-800 space-y-2">
+                            <p class="font-bold">لقد استنفدت التذكير المجاني لهذا الزبون.</p>
+                            <button onclick="closeModal(); switchMerchantTab('plus');" class="w-full bg-amber-500 text-dayni-navy font-extrabold py-2 rounded-lg">ترقية إلى DAYNI Plus لإرسال تذكيرات متعددة</button>
+                        </div>
+                    ` : `
+                        <button onclick="sendReminderNotification('${d.id}')" class="w-full bg-dayni-green text-white font-extrabold py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>إرسال الإشعار التذكيري الآن</span>
+                        </button>
+                    `}
+                </div>
+            `);
+        };
+
+        window.sendReminderNotification = async (debtId) => {
+            const d = state.debts.find(item => item.id === debtId);
+            const newCount = Number(d.remindersSent || 0) + 1;
+
+            if (state.isDemo) {
+                d.remindersSent = newCount;
+            } else {
+                await updateDoc(doc(db, 'debts', debtId), { remindersSent: newCount });
+                await addDoc(collection(db, 'notifications'), {
+                    targetPhone: d.customerPhone,
+                    merchantId: state.user.uid,
+                    merchantName: state.merchantProfile.shopName,
+                    message: `تذكير ودي من ${state.merchantProfile.shopName}: لديك مبلغ مستحق قدره ${formatDZD(d.remainingDebt)} بتاريخ ${d.dueDate}.`,
+                    type: 'reminder',
+                    read: false,
+                    createdAt: serverTimestamp()
+                });
+            }
+
+            window.closeModal();
+            showToast(`تم إرسال إشعار تذكيري داخل التطبيق لـ ${d.customerName}`);
+        };
+
+        // استخراج كشف PDF (DAYNI Plus)
+        window.openPdfModal = (debtId) => {
+            if (!state.merchantProfile.isPlus) {
+                window.openModal(`
+                    <div class="text-center space-y-3 py-2">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="file-lock-2" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-black text-base text-dayni-navy">استخراج PDF حصري لـ DAYNI Plus</h3>
+                        <p class="text-xs text-slate-500">قم بترقية حسابك إلى DAYNI Plus لتصدير كشوفات حساب رسمية ومفصلة بصيغة PDF.</p>
+                        <div class="grid grid-cols-2 gap-2 pt-2">
+                            <button onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-xs font-bold">إلغاء</button>
+                            <button onclick="closeModal(); switchMerchantTab('plus');" class="py-2.5 rounded-xl bg-amber-500 text-dayni-navy text-xs font-extrabold">عرض الباقة</button>
+                        </div>
+                    </div>
+                `);
+                return;
+            }
+
+            const d = state.debts.find(item => item.id === debtId);
+            const txs = d.transactions || [];
+
+            window.openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span class="text-xs font-extrabold text-dayni-green">معاينة كشف الحساب (PDF)</span>
+                        <button onclick="closeModal()" class="p-1.5 bg-slate-100 rounded-xl"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+
+                    <div id="pdf-print-area" class="border-2 border-slate-200 rounded-2xl p-4 bg-white space-y-3 text-xs">
+                        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                            <div>
+                                <h4 class="font-black text-base text-dayni-navy">DAYNI • كشف حساب موثق</h4>
+                                <p class="text-[10px] text-slate-500">المتجر: ${state.merchantProfile.shopName}</p>
+                            </div>
+                            <span class="bg-dayni-greenLight text-dayni-green font-extrabold px-2 py-1 rounded text-[10px]">DAYNI PLUS</span>
+                        </div>
+                        <div class="flex justify-between bg-slate-50 p-2.5 rounded-xl">
+                            <div>
+                                <p class="text-slate-400 text-[10px]">الزبون:</p>
+                                <p class="font-extrabold text-dayni-navy">${d.customerName}</p>
+                                <p class="text-[10px] text-slate-500" dir="ltr">${d.customerPhone}</p>
+                            </div>
+                            <div class="text-left">
+                                <p class="text-slate-400 text-[10px]">المبلغ المتبقي:</p>
+                                <p class="font-black text-sm text-dayni-green">${formatDZD(d.remainingDebt)}</p>
+                                <p class="text-[10px] text-amber-600 font-bold">التقييم: ${d.starRating}/5 ★</p>
+                            </div>
+                        </div>
+                        <table class="w-full text-right text-[11px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-400">
+                                    <th class="py-1.5">التاريخ</th>
+                                    <th class="py-1.5">البيان</th>
+                                    <th class="py-1.5 text-left">المبلغ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${txs.map(t => `
+                                    <tr class="border-b border-slate-100">
+                                        <td class="py-1.5 text-slate-500">${t.date}</td>
+                                        <td class="py-1.5 font-semibold">${t.note}</td>
+                                        <td class="py-1.5 text-left font-bold ${t.type === 'payment' ? 'text-dayni-green' : ''}">${t.type === 'payment' ? '-' : ''}${formatDZD(t.amount)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button onclick="window.print()" class="w-full bg-dayni-navy text-white font-extrabold py-3 rounded-xl text-xs flex items-center justify-center gap-2">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>حفظ كملف PDF / طباعة</span>
+                    </button>
+                </div>
+            `);
+        };
+
+        window.openVipSupportModal = () => {
+            if (!state.merchantProfile.isPlus) {
+                showToast('هذه الميزة مخصصة لمشتركي DAYNI Plus', 'error');
+                return;
+            }
+            window.openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-black text-base text-dayni-navy flex items-center gap-1.5">
+                            <i data-lucide="headphones" class="w-4 h-4 text-amber-500"></i>
+                            <span>خدمة عملاء DAYNI Plus</span>
+                        </h3>
+                        <button onclick="closeModal()" class="p-1.5 bg-slate-100 rounded-xl"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <p class="text-xs text-slate-600 bg-dayni-greenLight p-3 rounded-xl">أهلاً بك! بصفتك مشتركاً في Plus، تحظى بأولوية الرد المباشر من فريقنا.</p>
+                    <textarea rows="3" placeholder="اكتب رسالتك أو استفسارك هنا..." class="w-full p-3 rounded-xl border border-slate-200 text-xs"></textarea>
+                    <button onclick="closeModal(); showToast('تم إرسال طلبك لفريق VIP بنجاح!', 'gold');" class="w-full bg-dayni-navy text-white font-extrabold py-3 rounded-xl text-xs">
+                        إرسال الرسالة الفورية
+                    </button>
+                </div>
+            `);
+        };
+
+        // تهيئة الأيقونات عند تحميل الصفحة
+        lucide.createIcons();
+    </script>
+</body>
+</html>
